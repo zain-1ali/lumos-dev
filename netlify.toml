@@ -1,0 +1,9 @@
+# Netlify: if install runs with NODE_ENV set to prod, npm can omit devDependencies.
+# next build still needs Tailwind/PostCSS/TypeScript from dependencies (see package.json).
+[build.environment]
+  NPM_CONFIG_PRODUCTION = "false"
+  # NODE_ENV value (e.g. prod mode) appears in every Next bundle and .gitignore — not a leak.
+  SECRETS_SCAN_OMIT_KEYS = "NODE_ENV,MODE"
+
+[build]
+  command = "npm run build"

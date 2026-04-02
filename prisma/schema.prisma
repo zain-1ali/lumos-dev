@@ -1,0 +1,154 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String    @id @default(uuid())
+  name          String?   @unique
+  email         String?   @unique
+  emailVerified DateTime? @map("emailVerified")
+  image         String?
+  password      String?
+  chartTheme    String?   @default("soft")
+  accounts      Account[]
+  sessions      Session[]
+  portfolios    Portfolio[]
+
+  @@map("user")
+}
+
+model Portfolio {
+  id         String   @id @default(uuid())
+  userId     String   @map("userId")
+  title      String
+  screenshot Bytes    @map("screenshot")
+  createdAt  DateTime @default(now()) @map("createdAt")
+  updatedAt  DateTime @updatedAt @map("updatedAt")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assets  Asset[]
+  history PortfolioHistory[]
+
+  @@map("portfolio")
+}
+
+model Asset {
+  id               String   @id @default(uuid())
+  portfolioId      String   @map("portfolioId")
+  symbol           String?
+  name             String
+  quantity         Float
+  price            Float
+  totalValue       Float    @map("totalValue")
+  targetAllocation Float    @default(0) @map("targetAllocation")
+  assetClass       String   @default("US Stocks") @map("assetClass")
+  betaValue        Float?   @map("betaValue")
+  morningstarRating Int?    @map("morningstarRating")
+  zacksRating      Int?     @map("zacksRating")
+  recommendation   String?  @map("recommendation")
+  peRatio          Float?
+  dividend         Float?
+  yield            Float?
+  createdAt        DateTime @default(now()) @map("createdAt")
+
+  portfolio    Portfolio     @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@map("asset")
+}
+
+model Transaction {
+  id        String   @id @default(uuid())
+  assetId   String   @map("assetId")
+  type      String   // buy/sell
+  quantity  Float
+  price     Float
+  createdAt DateTime @default(now()) @map("createdAt")
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@map("transaction")
+}
+
+model PortfolioHistory {
+  id          String   @id @default(uuid())
+  portfolioId String   @map("portfolioId")
+  snapshot    Json     // Store full portfolio state as JSON
+  createdAt   DateTime @default(now()) @map("createdAt")
+
+  portfolio Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  @@map("portfolio_history")
+}
+
+model Account {
+  userId            String  @map("userId")
+  type              String
+  provider          String
+  providerAccountId String  @map("providerAccountId")
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+  @@map("account")
+}
+
+model Session {
+  sessionToken String   @id @map("sessionToken")
+  userId       String   @map("userId")
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("session")
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verificationToken")
+}
+
+model PasswordResetToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+  @@map("passwordResetToken")
+}
+
+model Otp {
+  id         String   @id @default(uuid())
+  email      String
+  otp        String
+  expires_at DateTime @map("expires_at")
+
+  @@map("otps")
+}
+
+model SignupPending {
+  id         String   @id @default(uuid())
+  email      String   @unique
+  otp        String
+  name       String
+  password   String
+  expires_at DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("createdAt")
+
+  @@map("signup_pending")
+}
