@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import AuthToastHandler from "@/components/auth/AuthToastHandler";
 
+export const maxDuration = 60;
+
 export default async function DashboardLayout({
   children,
 }: {

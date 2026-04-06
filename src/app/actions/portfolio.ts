@@ -2,9 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 
-import path from "path";
-import Tesseract from "tesseract.js";
-
 import { auth } from "@/auth";
 import { createPortfolioSnapshot, getMarketData } from "@/lib/marketData";
 import { prisma } from "@/lib/prisma";
@@ -18,27 +15,66 @@ export async function extractAssetsFromScreenshotAction(formData: FormData) {
 
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
+  const mimeType = file.type || 'image/png';
+  const screenshotBase64 = buffer.toString('base64');
 
-  // 1. OCR Processing
-  // Use absolute paths from filesystem to avoid [externals] pseudopaths
-  const workerPath = path.join(process.cwd(), "node_modules", "tesseract.js", "src", "worker-script", "node", "index.js");
-  const corePath = path.join(process.cwd(), "node_modules", "tesseract.js-core", "tesseract-core.wasm.js");
-
-  const worker = await Tesseract.createWorker("eng", 1, {
-    workerPath,
-    corePath,
-    logger: (m) => console.log('Tesseract:', m),
+  // 1. AI Vision Processing (Replaces Tesseract OCR)
+  const { GoogleGenAI } = await import("@google/genai");
+  const genAI = new GoogleGenAI({
+    apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY || "",
   });
 
-  const { data: { text } } = await worker.recognize(buffer);
-  await worker.terminate();
+  let parsedAssets: any[] = [];
+  let rawText = "";
 
-  // 2. Parse Assets (AI-Based extraction & cleaning)
-  const assets = parseOcrTextAI(text);
+  try {
+    const prompt = `Analyze this portfolio snapshot. Extract all the financial assets shown (stocks, ETFs, mutual funds, etc.).
+    Return EXACTLY a valid JSON array of objects. Use these exact keys:
+    - "symbol": "string" (uppercase ticker symbol. E.g., "AAPL". Leave empty if unknown)
+    - "name": "string" (Asset name or full company name)
+    - "quantity": number (Number of shares owned. Must be a number)
+    - "price": number (Current price or average price per share. Must be a number)
+    - "totalValue": number (Total market value of the position. Must be a number)
 
-  // 3. Automated External Data Fetching (Yahoo + Gemini / search for ratings)
-  for (let i = 0; i < assets.length; i++) {
-    const asset = assets[i];
+    Ignore cash balances unless it is a specific ticker. Extract ONLY the JSON array, no markdown backticks or commentary.`;
+
+    const result = await genAI.models.generateContent({
+      model: process.env.GOOGLE_GENERATIVE_AI_RESEARCH_MODEL || "gemini-2.5-flash",
+      contents: [
+        prompt,
+        {
+          inlineData: {
+            data: screenshotBase64,
+            mimeType,
+          },
+        },
+      ],
+    });
+
+    rawText = result.text ?? "[]";
+    const cleanText = rawText.replace(/```(?:json)?\s*([\s\S]*?)```/g, '$1').trim();
+    parsedAssets = JSON.parse(cleanText);
+
+    if (!Array.isArray(parsedAssets)) {
+        parsedAssets = [];
+    }
+  } catch (error) {
+    console.error("Gemini Vision processing failed:", error);
+    throw new Error("Failed to extract assets from the image using AI Vision. Please ensure the image is clear and try again.");
+  }
+
+  // Ensure baseline defaults
+  parsedAssets = parsedAssets.map(a => ({
+     ...a,
+     quantity: parseFloat(a.quantity) || 0,
+     price: parseFloat(a.price) || 0,
+     totalValue: parseFloat(a.totalValue) || 0,
+     assetClass: "US Stocks"
+  })).filter(a => a.symbol && (a.quantity > 0 || a.totalValue > 0));
+
+  // 2. Automated External Data Fetching (Yahoo + Gemini / search for ratings)
+  for (let i = 0; i < parsedAssets.length; i++) {
+    const asset = parsedAssets[i];
     if (asset.symbol && asset.symbol.length > 0) {
       const marketData = await getMarketData(asset.symbol, true);
 
@@ -57,9 +93,9 @@ export async function extractAssetsFromScreenshotAction(formData: FormData) {
   }
 
   return {
-    assets,
-    screenshotBase64: buffer.toString('base64'),
-    rawText: text
+    assets: parsedAssets,
+    screenshotBase64,
+    rawText
   };
 }
 
@@ -127,68 +163,4 @@ export async function savePortfolioAction(data: {
   return { id: portfolio.id };
 }
 
-// AI-Based Automation to normalize, clean and resolve symbols from OCR vertically and horizontally
-function parseOcrTextAI(text: string) {
-  const assets: any[] = [];
-  const words = text.split(/\s+/).filter(w => w.trim().length > 0);
-  
-  const commonTypos: Record<string, string> = {
-    'APPL': 'AAPL', 'MSFTT': 'MSFT', 'TESSLA': 'TSLA', 'AMZ': 'AMZN', 'NVDIA': 'NVDA', 'IGBL': 'IGLB'
-  };
-
-  const ignoreWords = ['BONDS', 'STOCKS', 'CASH', 'HOLD', 'BUY', 'SELL', 'RANK', 'VALUE', 'ASSET', 'TRADE', 'ALLOCATION', 'SECURITY'];
-
-  for (let i = 0; i < words.length; i++) {
-    const rawWord = words[i].replace(/[^a-zA-Z0-9\.,$%-]/g, '');
-    const tickerMatch = rawWord.match(/^(\$?[A-Z]{3,5})$/);
-    
-    let symbol = tickerMatch ? tickerMatch[1].replace('$', '').toUpperCase() : null;
-    
-    if (symbol && commonTypos[symbol]) symbol = commonTypos[symbol];
-
-    if (symbol && !ignoreWords.includes(symbol)) {
-      // Look ahead up to 25 words to find the numbers indicating qty and value
-      const nums = [];
-      
-      for (let j = i + 1; j < Math.min(i + 25, words.length); j++) {
-        const aheadWord = words[j];
-        
-        // Break if we hit another obvious ticker
-        const nextTicker = aheadWord.match(/^(\$?[A-Z]{3,5})$/);
-        if (nextTicker && !ignoreWords.includes(nextTicker[1].replace('$', ''))) {
-          break; 
-        }
-
-        const numMatch = aheadWord.match(/[\d,]+(\.\d+)?/);
-        if (numMatch && !aheadWord.includes('%') && !aheadWord.includes('Y')) { // ignore 5% or 10Y
-          nums.push(parseFloat(numMatch[0].replace(/,/g, '')));
-        }
-      }
-
-      if (nums.length >= 2) {
-        // Assume large number is Market Value, small number is Quantity
-        const sorted = [...nums].sort((a, b) => b - a);
-        const totalValue = sorted[0]; // e.g. 25000
-        const quantity = sorted[1];   // e.g. 250
-        const price = totalValue / (quantity || 1);
-
-        assets.push({
-          symbol,
-          name: "Stock " + symbol, 
-          quantity: parseFloat(quantity.toFixed(4)),
-          price: parseFloat(price.toFixed(2)),
-          totalValue: parseFloat(totalValue.toFixed(2)),
-          assetClass: text.toUpperCase().includes('BOND') ? "Bonds" : "US Stocks",
-          targetAllocation: 0,
-          morningstarRating: 0,
-          zacksRating: 3
-        });
-      }
-    }
-  }
-
-  // Deduplicate and filter out obvious noise
-  const deduplicated = Array.from(new Map(assets.map(a => [a.symbol, a])).values());
-  return deduplicated.filter(a => a.symbol.length >= 1 && (a.totalValue > 0 || a.quantity > 0));
-}
 

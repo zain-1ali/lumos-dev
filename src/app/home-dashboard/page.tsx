@@ -75,6 +75,7 @@ export default function RebalancingDashboard() {
     tradeRecommendations: [],
   });
 
+  const isAnyModalOpen = isModalOpen || isTradeHistoryOpen || isSettingsOpen || isLogoutOpen || isSnipModalOpen;
 
   const fetchAssets = async (page: number) => {
     setIsLoadingAssets(true);
@@ -373,8 +374,8 @@ export default function RebalancingDashboard() {
       <TradeHistoryModal isOpen={isTradeHistoryOpen} onClose={() => setIsTradeHistoryOpen(false)} />
       <AccountSettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       <PortfolioSnipModal isOpen={isSnipModalOpen} onClose={() => setIsSnipModalOpen(false)} />
-      <AIChat isOpen={isChatOpen} onClose={() => setChatOpen(false)} />
-      <ChatToggleButton isOpen={isChatOpen} onClick={() => setChatOpen(!isChatOpen)} />
+      <AIChat isOpen={isChatOpen && !isAnyModalOpen} onClose={() => setChatOpen(false)} />
+      <ChatToggleButton isOpen={isChatOpen} onClick={() => setChatOpen(!isChatOpen)} isHidden={isAnyModalOpen} />
     </div>
   );
 }
