@@ -96,7 +96,7 @@ export default function SearchBar({ onAdd, isHidden, onSearchActive, selectedMet
         }
       `}</style>
       {/* full-screen blur/backdrop when dropdowns open */}
-      {(hasResults || isMetricsOpen) && (
+      {(hasResults || (debouncedQuery && !hasResults) || isMetricsOpen) && (
         <div
           className="fixed inset-0 bg-black/80 backdrop-blur-[4px] z-[80] animate-in fade-in duration-300"
           onClick={() => {
@@ -120,6 +120,18 @@ export default function SearchBar({ onAdd, isHidden, onSearchActive, selectedMet
                 className="w-full h-full bg-[#121214] text-zinc-200 pl-11 rounded-full border border-white/10 text-sm"
               />
               {/* dropdown list */}
+              {debouncedQuery && !hasResults && (
+                <div className="absolute left-0 top-full mt-2 w-full bg-[#1c1c21] backdrop-blur-md border border-white/20 rounded-2xl shadow-[0_10px_20px_rgba(0,0,0,0.5)] p-8 text-center text-zinc-500">
+                   <div className="flex flex-col items-center gap-3">
+                     <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center">
+                        <Search className="w-5 h-5 text-zinc-600" />
+                     </div>
+                     <p className="text-[14px] font-medium tracking-tight">No matching assets found</p>
+                     <p className="text-[12px] opacity-60">Try searching for a different symbol or name</p>
+                   </div>
+                </div>
+              )}
+
               {hasResults && (
                 <div className="absolute left-0 top-full mt-2 w-full bg-[#1c1c21] backdrop-blur-md border border-white/20 rounded-2xl shadow-[0_10px_20px_rgba(0,0,0,0.5)] overflow-y-auto max-h-[300px] dropdown-scrollbar">
                   {results.map((r, idx) => (

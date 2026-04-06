@@ -21,8 +21,7 @@ const emailSchema = z.object({
     .regex(EMAIL_REGEX, "Please enter a valid email address (e.g. name@domain.com)."),
   confirmEmail: z
     .string()
-    .min(1, "Please confirm your new email address.")
-    .regex(EMAIL_REGEX, "Please enter a valid email address (e.g. name@domain.com)."),
+    .min(1, "Please confirm your new email address."),
 }).refine(
   (data) => data.email.trim().toLowerCase() === data.confirmEmail.trim().toLowerCase(),
   {

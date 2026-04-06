@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, AtSign, CheckCircle2, Eye, Loader2, } from 'lucide-react';
+import { ArrowLeft, AtSign, CheckCircle2, Eye, EyeOff, Loader2, } from 'lucide-react';
 import { signIn } from 'next-auth/react';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
@@ -217,10 +217,17 @@ function LoginPageContent() {
                       autoComplete='off'
                       className={`w-full bg-white/4 border ${errors.password ? 'border-red-500/50' : 'border-zinc-800/80'} rounded-3xl py-3.5 sm:py-3 pl-4 pr-10 text-[14px] font-normal text-white placeholder:text-white/50 focus:outline-none focus:border-blue-500/50 transition-all`}
                     />
-                    <Eye
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/50 group-focus-within:text-zinc-500 cursor-pointer transition-colors"
-                    />
+                    {showPassword ? (
+                      <EyeOff
+                        onClick={() => setShowPassword(false)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/50 cursor-pointer hover:text-zinc-500 transition-colors"
+                      />
+                    ) : (
+                      <Eye
+                        onClick={() => setShowPassword(true)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/50 cursor-pointer hover:text-zinc-500 transition-colors"
+                      />
+                    )}
                   </div>
                   {errors.password && <div className="ml-4 mt-1 text-[10px] text-red-500 font-bold uppercase tracking-tight">{errors.password.message}</div>}
                 </div>

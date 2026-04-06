@@ -4,14 +4,23 @@ import React from 'react';
 import { format } from 'date-fns';
 import { ArrowDownLeft, ArrowUpRight, Calendar, ChevronDown, Download, Funnel, History, Loader2, TrendingDown, TrendingUp, X } from 'lucide-react';
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function TradeHistoryModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const [trades, setTrades] = React.useState<any[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
+  const [actionFilter, setActionFilter] = React.useState<string>('All');
+  const [statusFilter, setStatusFilter] = React.useState<string>('All');
 
   React.useEffect(() => {
     if (isOpen) {
+      setIsLoading(true);
       fetch('/api/transactions')
         .then(res => res.json())
         .then(data => {
@@ -29,7 +38,7 @@ export default function TradeHistoryModal({ isOpen, onClose }: { isOpen: boolean
               qty: t.quantity || 0,
               price: t.price || 0,
               total: (t.quantity || 0) * (t.price || 0),
-              status: "COMPLETED"
+              status: "COMPLETED" // Default status as mapped in the backend
             };
           }));
         })
@@ -39,12 +48,19 @@ export default function TradeHistoryModal({ isOpen, onClose }: { isOpen: boolean
 
   if (!isOpen) return null;
 
-  const totalBuys = trades.filter(t => t.action === 'BUY').reduce((sum, t) => sum + t.total, 0);
-  const totalSells = trades.filter(t => t.action === 'SELL').reduce((sum, t) => sum + t.total, 0);
+  const filteredTrades = trades.filter(trade => {
+    const actionMatch = actionFilter === 'All' || trade.action === actionFilter.toUpperCase();
+    const statusMatch = statusFilter === 'All' || trade.status === statusFilter.toUpperCase();
+    return actionMatch && statusMatch;
+  });
+
+  const totalBuys = filteredTrades.filter(t => t.action === 'BUY').reduce((sum, t) => sum + t.total, 0);
+  const totalSells = filteredTrades.filter(t => t.action === 'SELL').reduce((sum, t) => sum + t.total, 0);
 
   const handleExportPDF = () => {
     try {
       const { default: jsPDF } = require('jspdf');
+// ... [rest of the function handled by replace_file_content scope]
       const { default: autoTable } = require('jspdf-autotable');
 
       const doc = new jsPDF();
@@ -65,11 +81,11 @@ export default function TradeHistoryModal({ isOpen, onClose }: { isOpen: boolean
       doc.setTextColor(239, 68, 68); // Red
       doc.text(`Total Sells: $${totalSells.toLocaleString()}`, 80, 40);
       doc.setTextColor(34, 197, 94); // Green
-      doc.text(`Total Trades: ${trades.length}`, 150, 40);
+      doc.text(`Total Trades: ${filteredTrades.length}`, 150, 40);
 
       // Table
       const tableColumn = ["Date", "Type", "Symbol", "Quantity", "Price", "Total", "Status"];
-      const tableRows = trades.map(trade => [
+      const tableRows = filteredTrades.map(trade => [
         `${trade.date} ${trade.time}`,
         trade.action,
         trade.symbol,
@@ -149,7 +165,7 @@ export default function TradeHistoryModal({ isOpen, onClose }: { isOpen: boolean
                   <Calendar className="w-4 h-4 text-[#22C55E]" />
                   <span>Total Trades</span>
                 </div>
-                <div className="text-[24px] font-semibold text-[#22C55E] tracking-tight">{trades.length}</div>
+                <div className="text-[24px] font-semibold text-[#22C55E] tracking-tight">{filteredTrades.length}</div>
               </div>
             </div>
           )}
@@ -163,29 +179,47 @@ export default function TradeHistoryModal({ isOpen, onClose }: { isOpen: boolean
 
               <div className="flex items-center gap-2">
                 <span className="text-[12px] font-normal text-white/50">Action:</span>
-                <Button
-                  variant="ghost"
-                  className="bg-[#161618] border border-zinc-800 rounded-full px-4 h-9 
-                 text-[12px] text-zinc-400 flex items-center gap-8 
-                 hover:bg-[#161618] hover:border-zinc-700 transition-colors"
-                >
-                  <span className="text-white text-[12px] font-normal">All</span>
-                  <ChevronDown className="w-4 h-4 text-white" />
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      className="bg-[#161618] border border-zinc-800 rounded-full px-4 h-9 
+                     text-[12px] text-zinc-400 flex items-center justify-between min-w-[110px] 
+                     hover:bg-[#161618] hover:border-zinc-700 transition-colors"
+                    >
+                      <span className="text-white text-[12px] font-normal">{actionFilter}</span>
+                      <ChevronDown className="w-4 h-4 text-white" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="bg-[#161618] border-zinc-700 text-white min-w-[110px] z-[140]">
+                    <DropdownMenuItem className="focus:bg-zinc-800 focus:text-white cursor-pointer" onClick={() => setActionFilter('All')}>All</DropdownMenuItem>
+                    <DropdownMenuItem className="focus:bg-zinc-800 focus:text-white cursor-pointer" onClick={() => setActionFilter('Buy')}>Buy</DropdownMenuItem>
+                    <DropdownMenuItem className="focus:bg-zinc-800 focus:text-white cursor-pointer" onClick={() => setActionFilter('Sell')}>Sell</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
 
               {/* Status Dropdown */}
               <div className="flex items-center gap-2">
                 <span className="text-[12px] font-normal text-white/50">Status:</span>
-                <Button
-                  variant="ghost"
-                  className="bg-[#161618] border border-zinc-800 rounded-full px-4 h-9 
-                 text-[12px] text-zinc-400 flex items-center gap-16 
-                 hover:bg-[#161618] hover:border-zinc-700 transition-colors"
-                >
-                  <span className="text-white text-[12px] font-normal">All</span>
-                  <ChevronDown className="w-4 h-4 text-white" />
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      className="bg-[#161618] border border-zinc-800 rounded-full px-4 h-9 
+                     text-[12px] text-zinc-400 flex items-center justify-between min-w-[130px]
+                     hover:bg-[#161618] hover:border-zinc-700 transition-colors"
+                    >
+                      <span className="text-white text-[12px] font-normal">{statusFilter}</span>
+                      <ChevronDown className="w-4 h-4 text-white" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="bg-[#161618] border-zinc-700 text-white min-w-[130px] z-[140]">
+                    <DropdownMenuItem className="focus:bg-zinc-800 focus:text-white cursor-pointer" onClick={() => setStatusFilter('All')}>All</DropdownMenuItem>
+                    <DropdownMenuItem className="focus:bg-zinc-800 focus:text-white cursor-pointer" onClick={() => setStatusFilter('Completed')}>Completed</DropdownMenuItem>
+                    <DropdownMenuItem className="focus:bg-zinc-800 focus:text-white cursor-pointer" onClick={() => setStatusFilter('Pending')}>Pending</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
 
@@ -203,7 +237,7 @@ export default function TradeHistoryModal({ isOpen, onClose }: { isOpen: boolean
           <div className="w-full">
             {/* MOBILE: CARD LIST */}
             <div className="sm:hidden space-y-4">
-              {trades.map((trade, i) => (
+              {filteredTrades.map((trade, i) => (
                 <div key={i} className="bg-zinc-900/20 border border-zinc-800/40 rounded-2xl p-5 space-y-4">
                   <div className="flex justify-between items-start">
                     <div>
@@ -250,7 +284,7 @@ export default function TradeHistoryModal({ isOpen, onClose }: { isOpen: boolean
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
-                {trades.length === 0 ? (
+                {filteredTrades.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="py-20 text-center">
                       <div className="flex flex-col items-center justify-center space-y-3 opacity-40">
@@ -260,7 +294,7 @@ export default function TradeHistoryModal({ isOpen, onClose }: { isOpen: boolean
                       </div>
                     </td>
                   </tr>
-                ) : trades.map((trade, i) => (
+                ) : filteredTrades.map((trade, i) => (
                   <tr key={i} className="group hover:bg-white/[0.01] transition-colors">
                     <td className="py-5">
                       <div className="text-[14px] font-medium text-white tracking-tight pl-6">{trade.date}</div>

@@ -19,7 +19,7 @@ export async function updateAssetTargetAction(
   targetAllocation: number,
 ) {
   const session = await auth();
-  if (!session?.user?.id) throw new Error("Unauthorized"); 
+  if (!session?.user?.id) throw new Error("Unauthorized");
 
   const asset = await prisma.asset.findUnique({
     where: { id: assetId },

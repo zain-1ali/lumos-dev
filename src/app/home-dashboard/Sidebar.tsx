@@ -12,6 +12,7 @@ interface SidebarProps {
   onClose: () => void;
   onSelectItem: (name: string) => void;
   onLogout: () => void;
+  onLogoClick?: () => void;
 }
 
 const navItems = [
@@ -20,7 +21,7 @@ const navItems = [
   { name: 'Account Settings', icon: Settings },
 ];
 
-export default function Sidebar({ isOpen, onClose, onSelectItem, onLogout }: SidebarProps) {
+export default function Sidebar({ isOpen, onClose, onSelectItem, onLogout, onLogoClick }: SidebarProps) {
   return (
     <aside
       className={cn(
@@ -29,7 +30,16 @@ export default function Sidebar({ isOpen, onClose, onSelectItem, onLogout }: Sid
       )}
     >
       <div className="p-8 flex items-center justify-between border-b border-white/6">
-        <Link href="/home-dashboard" className="flex items-center gap-3 transition-opacity hover:opacity-90">
+        <Link 
+          href="/home-dashboard" 
+          className="flex items-center gap-3 transition-opacity hover:opacity-90"
+          onClick={(e) => {
+            if (onLogoClick) {
+              e.preventDefault();
+              onLogoClick();
+            }
+          }}
+        >
           <Image
             src="/logo.svg"
             alt="Lumos Logo"

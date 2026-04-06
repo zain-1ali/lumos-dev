@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { Palette } from "lucide-react";
+import { Palette, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { updateChartThemeAction } from "@/app/actions/userSettings";
@@ -125,6 +125,7 @@ export default function ChartColorStyle() {
   const saveThemeId = useChartThemeStore((state) => state.setActiveThemeId);
   
   const [selected, setSelected] = useState(globalThemeId || "soft");
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     // Optionally synchronize if background state somehow changes
@@ -134,12 +135,15 @@ export default function ChartColorStyle() {
   const activeTheme = chartColorThemes.find((t) => t.id === selected);
 
   const handleSaveTheme = async () => {
+    setIsSaving(true);
     saveThemeId(selected);
     try {
       await updateChartThemeAction(selected);
       toast.success("Chart color style updated successfully");
     } catch (e: any) {
       toast.error(e.message || "Failed to update color scheme");
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -153,9 +157,9 @@ export default function ChartColorStyle() {
   ];
 
   return (
-    <section className="bg-white/4 border border-white/8 rounded-xl p-6 sm:p-8 space-y-6">
+    <section className="bg-white/4 border border-white/8 rounded-xl p-6 sm:p-8">
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 mb-8">
         <div className="shrink-0 w-12 h-12 rounded-3xl bg-purple-500/10 border border-purple-500/40 flex items-center justify-center text-purple-500">
           <Palette className="w-6 h-6" />
         </div>
@@ -166,7 +170,7 @@ export default function ChartColorStyle() {
       </div>
 
       {/* Body: two columns */}
-      <div className="flex flex-col sm:flex-row gap-6 sm:gap-10">
+      <div className="flex flex-col sm:flex-row gap-6 sm:gap-10 mb-6">
         {/* Left: Theme selector */}
         <div className="flex-1 space-y-4">
           <p className="text-[12px] font-medium text-white/60 uppercase ml-1">
@@ -241,12 +245,18 @@ export default function ChartColorStyle() {
       </div>
 
       {/* Save Button */}
-      <div className="">
+      <div className="pt-2">
         <button 
           onClick={handleSaveTheme}
-          className="w-full sm:w-auto h-11 px-8 bg-[#A855F7] hover:bg-purple-600 text-white text-[15px] font-semibold rounded-full shadow-[0_10px_20px_rgba(168,85,247,0.2)] transition-all active:scale-95"
+          disabled={isSaving}
+          className="w-full sm:w-auto h-11 px-8 bg-[#A855F7] hover:bg-purple-600 text-white text-[15px] font-semibold rounded-full shadow-[0_10px_20px_rgba(168,85,247,0.2)] transition-all active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
-          Save Color Theme
+          {isSaving ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <Plus className="w-4 h-4" />
+          )}
+          <span>{isSaving ? "Saving..." : "Save Color Theme"}</span>
         </button>
       </div>
     </section>

@@ -288,7 +288,7 @@ export default function PortfolioSnipModal({ isOpen, onClose }: PortfolioSnipMod
                       <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/20">
                         <FileImage className="w-10 h-10 text-white/40 mb-2" />
                         <span className="text-[13px] font-bold text-white/80">{selectedFile?.name}</span>
-                        <span className="text-[10px] text-zinc-500 mt-1 uppercase tracking-widest font-bold">Change File</span>
+                        <span className="text-[10px] text-zinc-500 mt-1 uppercase tracking-widest font-bold">Change Screenshot</span>
                       </div>
                     </>
                   ) : (

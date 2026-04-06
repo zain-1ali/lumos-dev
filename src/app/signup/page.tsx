@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, AtSign, Eye, Loader2, User } from 'lucide-react';
+import { ArrowLeft, AtSign, Eye, EyeOff, Loader2, User } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 
@@ -229,10 +229,17 @@ const LumosSignUpPage = () => {
                       autoComplete='off'
                       className={`w-full mt-1 bg-white/4 border ${errors.password ? 'border-red-500/50' : 'border-zinc-800/80'} rounded-3xl pl-4 pr-10 py-3 text-[14px] font-normal text-white placeholder:text-white/50 focus:outline-none focus:border-blue-500/50 transition-all`}
                     />
-                    <Eye
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/50 cursor-pointer hover:text-zinc-500 transition-colors"
-                    />
+                    {showPassword ? (
+                      <EyeOff
+                        onClick={() => setShowPassword(false)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/50 cursor-pointer hover:text-zinc-500 transition-colors"
+                      />
+                    ) : (
+                      <Eye
+                        onClick={() => setShowPassword(true)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/50 cursor-pointer hover:text-zinc-500 transition-colors"
+                      />
+                    )}
                   </div>
                   {errors.password && <div className="ml-4 mt-1 text-[10px] text-red-500 font-bold uppercase tracking-tight">{errors.password.message}</div>}
                 </div>
@@ -247,10 +254,17 @@ const LumosSignUpPage = () => {
                       autoComplete='off'
                       className={`w-full mt-1 bg-white/4 border ${errors.confirmPassword ? 'border-red-500/50' : 'border-zinc-800/80'} rounded-3xl pl-4 pr-10 py-3 text-[14px] font-normal text-white placeholder:text-white/50 focus:outline-none focus:border-blue-500/50 transition-all`}
                     />
-                    <Eye
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/50 cursor-pointer hover:text-zinc-500 transition-colors"
-                    />
+                    {showConfirmPassword ? (
+                      <EyeOff
+                        onClick={() => setShowConfirmPassword(false)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/50 cursor-pointer hover:text-zinc-500 transition-colors"
+                      />
+                    ) : (
+                      <Eye
+                        onClick={() => setShowConfirmPassword(true)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/50 cursor-pointer hover:text-zinc-500 transition-colors"
+                      />
+                    )}
                   </div>
                   {errors.confirmPassword && <div className="ml-4 mt-1 text-[10px] text-red-500 font-bold uppercase tracking-tight">{errors.confirmPassword.message}</div>}
                 </div>
