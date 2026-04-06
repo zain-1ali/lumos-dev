@@ -74,8 +74,12 @@ export default auth((req) => {
   }
 });
 
-// Match all routes except static assets and internal Next.js paths
-// We now include /api/ routes so they can be protected by middleware
+// Exclude `/api/auth/*`: the auth() wrapper merges Set-Cookie from an internal
+// "session" fetch into the middleware response. On sign-out that can re-apply the
+// session cookie after the route clears it, so cookies look "stuck" in production.
+// Auth routes still run via `src/app/api/auth/[...nextauth]/route.ts`.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: [
+    "/((?!api/auth|_next/static|_next/image|favicon.ico).*)",
+  ],
 };

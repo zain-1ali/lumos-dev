@@ -85,6 +85,23 @@ These serve as the fallback; there is no separate default.css file. */
   --sidebar-border: oklch(0.92 0.004 286.32);
   --sidebar-ring: oklch(0.708 0 0);
 
+  /*
+   * Font family tokens (loaded at runtime via Google Fonts <link> in root layout).
+   * Quoted names match CSS family names from fonts.googleapis.com; stacks fall back if CDN is blocked.
+   */
+  --font-inter: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-jakarta: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-roboto: "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-geist: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-poppins: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-outfit: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-geist-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-dm-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-nunito: "Nunito", ui-sans-serif, system-ui, sans-serif;
+  --font-gabriela: "Gabriela", ui-serif, Georgia, "Times New Roman", serif;
+  --font-manrope: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-great-vibes: "Great Vibes", "Segoe Script", cursive;
+
   /* fonts */
   --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);

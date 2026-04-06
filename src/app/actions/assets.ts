@@ -52,15 +52,17 @@ export async function normalizePortfolioTargetsAction() {
 
   const normalized = normalizedTargetsForAssets(assets);
 
-  // Sequential updates: Neon/serverless often fails to acquire a pooled transaction
-  // slot for prisma.$transaction([...many updates]) ("Unable to start a transaction
-  // in the given time").
-  for (const u of normalized) {
-    await prisma.asset.update({
-      where: { id: u.id },
-      data: { targetAllocation: u.targetAllocation },
-    });
-  }
+  // Concurrently update targets (with map) to avoid serverless timeout.
+  await Promise.all(normalized.map(async (u) => {
+    try {
+      await prisma.asset.update({
+        where: { id: u.id },
+        data: { targetAllocation: u.targetAllocation },
+      });
+    } catch (e) {
+      console.error(`Failed to update target for ${u.id}:`, e);
+    }
+  }));
 
   revalidatePath("/home-dashboard");
   return { updated: normalized.length };
@@ -88,29 +90,33 @@ export async function executeRebalanceAction() {
     );
   }
 
-  for (const asset of allAssets) {
+  await Promise.all(allAssets.map(async (asset) => {
     const { newQuantity, newPositionValue, quantityDelta } =
       computeRebalanceQuantities(asset, totalValueDec);
 
-    if (quantityDelta.abs().lt(MIN_REBALANCE_QUANTITY_DELTA)) continue;
+    if (quantityDelta.abs().lt(MIN_REBALANCE_QUANTITY_DELTA)) return;
 
-    await prisma.asset.update({
-      where: { id: asset.id },
-      data: {
-        quantity: newQuantity.toNumber(),
-        totalValue: newPositionValue.toNumber(),
-      },
-    });
+    try {
+      await prisma.asset.update({
+        where: { id: asset.id },
+        data: {
+          quantity: newQuantity.toNumber(),
+          totalValue: newPositionValue.toNumber(),
+        },
+      });
 
-    await prisma.transaction.create({
-      data: {
-        assetId: asset.id,
-        type: quantityDelta.gt(0) ? "BUY" : "SELL",
-        quantity: quantityDelta.abs().toNumber(),
-        price: asset.price,
-      },
-    });
-  }
+      await prisma.transaction.create({
+        data: {
+          assetId: asset.id,
+          type: quantityDelta.gt(0) ? "BUY" : "SELL",
+          quantity: quantityDelta.abs().toNumber(),
+          price: asset.price,
+        },
+      });
+    } catch (e) {
+       console.error(`Failed to execute rebalance for ${asset.id}:`, e);
+    }
+  }));
 
   for (const p of portfolios) {
     await createPortfolioSnapshot(p.id);

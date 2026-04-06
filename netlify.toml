@@ -2,8 +2,15 @@
 # next build still needs Tailwind/PostCSS/TypeScript from dependencies (see package.json).
 [build.environment]
   NPM_CONFIG_PRODUCTION = "false"
+  # Prisma 7 / Next 16 expect a current Node (see @prisma/client engines).
+  NODE_VERSION = "22"
   # NODE_ENV value (e.g. prod mode) appears in every Next bundle and .gitignore — not a leak.
-  SECRETS_SCAN_OMIT_KEYS = "NODE_ENV,MODE"
+  SECRETS_SCAN_OMIT_KEYS = "NODE_ENV,MODE,GOOGLE_GENERATIVE_AI_Model"
 
 [build]
+  # We include the prisma commands here to ensure the DB stays synced
   command = "npm run build"
+
+[functions]
+  # This prevents Netlify from breaking the internal Tesseract.js file structure
+  external_node_modules = ["tesseract.js"]

@@ -66,8 +66,8 @@ async function fetchAnalystMetricsWithAI(symbol: string): Promise<{
     const researchModel =
       process.env.GOOGLE_GENERATIVE_AI_RESEARCH_MODEL || "gemini-2.5-flash";
 
-    const prompt = `Research the current analyst ratings and financial details for stock ticker ${symbol} from these specific sources:
-    1. Zacks Rank (from zacks.com): Return a number 1 to 5.
+    const prompt = `Research the current analyst ratings and financial details for ticker ${symbol} from these specific sources:
+    1. Zacks Rank or Zacks ETF Rank (from zacks.com): Return a number 1 to 5. You must specifically search for the "Zacks ETF Rank" or "Mutual Fund Rank" if ${symbol} is a fund. If it truly does not exist, return 0.
     2. Morningstar Rating (from morningstar.com): Return a star rating 1 to 5.
     3. Trade Action / Consensus (from finance.yahoo.com): Return a short recommendation like 'Buy', 'Strong Buy', 'Hold', or 'Sell'.
     4. Full Company Name: Return the official full name.
@@ -93,8 +93,10 @@ async function fetchAnalystMetricsWithAI(symbol: string): Promise<{
       },
     });
     const text = result.text ?? "";
+    console.log(`[marketData] Raw AI response for ${symbol}:`, text);
     const data = parseMetricsJson(text);
     if (data) {
+      console.log(`[marketData] Parsed data for ${symbol}:`, data);
       return {
         zacks: Number.parseInt(String(data.zacks), 10) || 0,
         morningstar: Number.parseInt(String(data.morningstar), 10) || 0,
