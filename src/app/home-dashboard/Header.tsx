@@ -1,6 +1,8 @@
 
+'use client'
 
 import { Download, Menu, Scissors } from 'lucide-react';
+import { useSession } from "next-auth/react";
 
 import { Button } from '@/components/ui/button';
 
@@ -13,6 +15,19 @@ interface HeaderProps {
 }
 
 export default function Header({ onMenuClick, onSnip, onExport, onProfileClick, onRefresh }: HeaderProps) {
+  const { data: session } = useSession();
+  const userName = session?.user?.name || "";
+
+  // Helper to get initials
+  const getInitials = (name: string) => {
+    if (!name) return "U";
+    const parts = name.trim().split(/\s+/);
+    if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+    return (parts[0][0] + (parts[parts.length - 1][0] || "")).toUpperCase();
+  };
+
+  const initials = getInitials(userName);
+
   return (
     <header className="h-16 border-b border-zinc-800/50 bg-[#FFFFFF]/4">
       <div className="max-w-[1440px] mx-auto w-full h-full flex items-center justify-between px-4 sm:px-8">
@@ -47,7 +62,7 @@ export default function Header({ onMenuClick, onSnip, onExport, onProfileClick, 
             onClick={onProfileClick}
             className="w-8 h-8 rounded-full bg-[#1D546D] hover:bg-[#3B82F6] text-white flex items-center justify-center text-xs font-bold shrink-0 cursor-pointer"
           >
-            JD
+            {initials}
           </button>
         </div>
       </div>

@@ -43,6 +43,13 @@ export default function RebalancingDashboard() {
   const [isLogoutOpen, setIsLogoutOpen] = useState(false);
   const [isSnipModalOpen, setIsSnipModalOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false); // mobile sidebar
+  const scrollContainerRef = React.useRef<HTMLDivElement>(null);
+
+  const scrollToTop = () => {
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
   const [isSearchActive, setIsSearchActive] = useState(false);
   const [selectedMetrics, setSelectedMetrics] = useState<string[]>(['morningstar', 'zacks']);
 
@@ -171,6 +178,7 @@ export default function RebalancingDashboard() {
   };
 
   const handleMenuSelect = (name: string) => {
+    if (name === 'Portfolio') scrollToTop();
     if (name === 'Trade History') setIsTradeHistoryOpen(true);
     if (name === 'Account Settings') setIsSettingsOpen(true);
   };
@@ -295,6 +303,7 @@ export default function RebalancingDashboard() {
         onClose={() => setIsSidebarOpen(false)}
         onSelectItem={handleMenuSelect}
         onLogout={() => setIsLogoutOpen(true)}
+        onLogoClick={scrollToTop}
       />
 
       <div className="flex-1 flex flex-col overflow-hidden w-full">
@@ -302,11 +311,14 @@ export default function RebalancingDashboard() {
           onMenuClick={() => setIsSidebarOpen(true)}
           onSnip={() => setIsSnipModalOpen(true)}
           onExport={handleExport}
-          onProfileClick={() => {/* stub */ }}
+          onProfileClick={() => setIsSettingsOpen(true)}
           onRefresh={handleRefreshPrices}
         />
 
-        <main className="flex-1 p-4 sm:p-8 overflow-y-auto overflow-x-hidden">
+        <main 
+          ref={scrollContainerRef}
+          className="flex-1 p-4 sm:p-8 overflow-y-auto overflow-x-hidden"
+        >
           <div className="max-w-[1440px] mx-auto w-full">
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
               <Card className="bg-[#FFFFFF]/5 border-white/20 shadow-2xl rounded-[24px]">
